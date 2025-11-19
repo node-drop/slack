@@ -1,0 +1,31 @@
+{
+  "name": "slack",
+  "version": "1.0.0",
+  "description": "Slack integration for workflow automation - Send messages, upload files, and manage channels",
+  "main": "index.js",
+  "author": "",
+  "keywords": [
+    "nodeDrop",
+    "nd-node",
+    "workflow",
+    "automation",
+    "slack",
+    "messaging",
+    "communication",
+    "team"
+  ],
+  "scripts": {},
+  "nodes": [
+    "nodes/slack.node.js",
+    "nodes/SlackTool.node.js"
+  ],
+  "credentials": [
+    "credentials/slack.credentials.js"
+  ],
+  "dependencies": {
+    "@slack/web-api": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

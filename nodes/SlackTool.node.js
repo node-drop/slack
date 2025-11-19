@@ -1,0 +1,196 @@
+/**
+ * Slack Tool Node
+ * 
+ * Enables AI Agent to send messages and interact with Slack.
+ * Connect this node to the AI Agent's 'tools' input to enable Slack capabilities.
+ * 
+ * Features:
+ * - Send messages to channels
+ * - Reply to threads
+ * - List channels
+ * - Get user information
+ */
+
+const { WebClient } = require('@slack/web-api');
+
+const SlackToolNode = {
+  identifier: 'slack-tool',
+  nodeCategory: 'tool', // Indicates this is a tool node
+  displayName: 'Slack Tool',
+  name: 'slack-tool',
+  group: ['ai', 'tool'],
+  version: 1,
+  description: 'Send Slack messages and interact with Slack (service node for AI Agent)',
+  icon: 'file:icon.svg',
+  color: '#4A154B',
+  defaults: {
+    name: 'Slack Tool',
+  },
+  inputs: [],
+  outputs: ['tool'], // Output to connect to AI Agent's tools input
+  credentials: [
+    {
+      name: 'slack',
+      required: true,
+    },
+  ],
+  properties: [
+    {
+      displayName: 'Authentication',
+      name: 'authentication',
+      type: 'credential',
+      required: true,
+      default: '',
+      description: 'Select Slack credentials',
+      placeholder: 'Select credentials...',
+      allowedTypes: ['slack'],
+    },
+  ],
+
+  /**
+   * Get the tool definition for the AI model
+   * Implements ToolNodeInterface.getDefinition()
+   * 
+   * @returns {Object} Tool definition with name, description, and parameters
+   */
+  getDefinition() {
+    return {
+      name: 'slack_send_message',
+      description: 'Send a message to a Slack channel. Use this to communicate with team members, post updates, or send notifications to Slack channels.',
+      parameters: {
+        type: 'object',
+        properties: {
+          channel: {
+            type: 'string',
+            description: 'Channel name (with #) or channel ID (e.g., "#general" or "C1234567890")',
+          },
+          text: {
+            type: 'string',
+            description: 'The message text to send',
+          },
+          thread_ts: {
+            type: 'string',
+            description: 'Optional: Thread timestamp to reply to an existing thread',
+          },
+        },
+        required: ['channel', 'text'],
+      },
+    };
+  },
+
+  /**
+   * Execute the Slack tool
+   * Implements ToolNodeInterface.executeTool()
+   * 
+   * @param {Object} args - Tool arguments
+   * @param {string} args.channel - Channel name or ID
+   * @param {string} args.text - Message text
+   * @param {string} [args.thread_ts] - Optional thread timestamp
+   * @returns {Promise<Object>} Tool result with success status and data/error
+   */
+  async executeTool(args) {
+    try {
+      // Validate required parameters
+      if (!args.channel || typeof args.channel !== 'string') {
+        return {
+          success: false,
+          error: 'Channel parameter is required and must be a string',
+        };
+      }
+
+      if (!args.text || typeof args.text !== 'string') {
+        return {
+          success: false,
+          error: 'Text parameter is required and must be a string',
+        };
+      }
+
+      // Get Slack credentials
+      const credentials = await this.getCredentials('slack');
+      if (!credentials || !credentials.accessToken) {
+        return {
+          success: false,
+          error: 'Slack credentials not configured or missing access token',
+        };
+      }
+
+      // Create Slack client
+      const client = new WebClient(credentials.accessToken);
+
+      this.logger?.info('[Slack Tool] Sending message', {
+        channel: args.channel,
+        hasThreadTs: !!args.thread_ts,
+      });
+
+      // Prepare message options
+      const options = {
+        channel: args.channel,
+        text: args.text,
+      };
+
+      // Add thread_ts if provided
+      if (args.thread_ts) {
+        options.thread_ts = args.thread_ts;
+      }
+
+      // Send the message
+      const result = await client.chat.postMessage(options);
+
+      this.logger?.info('[Slack Tool] Message sent successfully', {
+        channel: args.channel,
+        ts: result.ts,
+      });
+
+      return {
+        success: true,
+        data: {
+          message: 'Message sent successfully',
+          channel: result.channel,
+          timestamp: result.ts,
+          thread_ts: result.thread_ts,
+        },
+      };
+    } catch (error) {
+      this.logger?.error('[Slack Tool] Failed to send message', {
+        channel: args.channel,
+        error: error.message,
+      });
+
+      // Handle specific Slack API errors
+      if (error.data?.error === 'channel_not_found') {
+        return {
+          success: false,
+          error: `Channel '${args.channel}' not found. Make sure the channel exists and the bot is invited.`,
+        };
+      } else if (error.data?.error === 'not_in_channel') {
+        return {
+          success: false,
+          error: `Bot is not a member of channel '${args.channel}'. Please invite the bot to the channel first.`,
+        };
+      } else if (error.data?.error === 'invalid_auth') {
+        return {
+          success: false,
+          error: 'Invalid Slack authentication. Please check your credentials.',
+        };
+      } else {
+        return {
+          success: false,
+          error: `Failed to send Slack message: ${error.message}`,
+        };
+      }
+    }
+  },
+
+  /**
+   * Execute method (required for node interface)
+   * Service nodes don't execute directly - they're called by the AI Agent
+   */
+  execute: async function () {
+    throw new Error(
+      'Slack Tool is a service node and should not be executed directly. ' +
+        'Connect it to an AI Agent node instead.'
+    );
+  },
+};
+
+module.exports = SlackToolNode;
