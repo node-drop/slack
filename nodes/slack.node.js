@@ -17,7 +17,13 @@ const SlackNode = {
   credentials: [
     {
       name: "slack",
-      required: true,
+      displayName: "Slack API",
+      required: false,
+    },
+    {
+      name: "slackOAuth2",
+      displayName: "Slack OAuth2",
+      required: false,
     },
   ],
   properties: [
@@ -27,9 +33,9 @@ const SlackNode = {
       type: "credential",
       required: true,
       default: "",
-      description: "Select Slack credentials",
-      placeholder: "Select credentials...",
-      allowedTypes: ["slack"],
+      description: "Select Slack credentials (API Token or OAuth2)",
+      placeholder: "Select Slack credentials...",
+      allowedTypes: ["slack", "slackOAuth2"],
     },
     {
       displayName: "Resource",
@@ -447,14 +453,38 @@ const SlackNode = {
     // If no input items, create a default item
     const itemsToProcess = items.length > 0 ? items : [{ json: {} }];
 
-    // Get credentials
-    const credentials = await this.getCredentials("slack");
-    if (!credentials) {
-      throw new Error("Slack credentials are required");
+    // Get credentials - try both authentication methods
+    let credentials = null;
+    let accessToken = null;
+
+    // Try API Token first
+    try {
+      credentials = await this.getCredentials("slack");
+      if (credentials && credentials.accessToken) {
+        accessToken = credentials.accessToken;
+      }
+    } catch (error) {
+      // API Token not configured, try OAuth2
     }
 
-    // Create Slack client
-    const client = new WebClient(credentials.accessToken);
+    // If no API Token, try OAuth2
+    if (!accessToken) {
+      try {
+        credentials = await this.getCredentials("slackOAuth2");
+        if (credentials && credentials.accessToken) {
+          accessToken = credentials.accessToken;
+        }
+      } catch (error) {
+        // OAuth2 not configured either
+      }
+    }
+
+    if (!accessToken) {
+      throw new Error("Slack credentials are required. Please configure either Slack API Token or Slack OAuth2 credentials.");
+    }
+
+    // Create Slack client with access token
+    const client = new WebClient(accessToken);
 
     // Get parameters
     const resource = this.getNodeParameter("resource");

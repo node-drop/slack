@@ -30,20 +30,26 @@ const SlackToolNode = {
   outputs: ['tool'], // Output to connect to AI Agent's tools input
   credentials: [
     {
-      name: 'slack',
-      required: true,
+      name: "slack",
+      displayName: "Slack API",
+      required: false,
+    },
+    {
+      name: "slackOAuth2",
+      displayName: "Slack OAuth2",
+      required: false,
     },
   ],
   properties: [
     {
-      displayName: 'Authentication',
-      name: 'authentication',
-      type: 'credential',
+      displayName: "Authentication",
+      name: "authentication",
+      type: "credential",
       required: true,
-      default: '',
-      description: 'Select Slack credentials',
-      placeholder: 'Select credentials...',
-      allowedTypes: ['slack'],
+      default: "",
+      description: "Select Slack credentials (API Token or OAuth2)",
+      placeholder: "Select Slack credentials...",
+      allowedTypes: ["slack", "slackOAuth2"],
     },
   ],
 
@@ -105,17 +111,41 @@ const SlackToolNode = {
         };
       }
 
-      // Get Slack credentials
-      const credentials = await this.getCredentials('slack');
-      if (!credentials || !credentials.accessToken) {
+      // Get Slack credentials - try both authentication methods
+      let credentials = null;
+      let accessToken = null;
+
+      // Try API Token first
+      try {
+        credentials = await this.getCredentials("slack");
+        if (credentials && credentials.accessToken) {
+          accessToken = credentials.accessToken;
+        }
+      } catch (error) {
+        // API Token not configured, try OAuth2
+      }
+
+      // If no API Token, try OAuth2
+      if (!accessToken) {
+        try {
+          credentials = await this.getCredentials("slackOAuth2");
+          if (credentials && credentials.accessToken) {
+            accessToken = credentials.accessToken;
+          }
+        } catch (error) {
+          // OAuth2 not configured either
+        }
+      }
+
+      if (!accessToken) {
         return {
           success: false,
-          error: 'Slack credentials not configured or missing access token',
+          error: 'Slack credentials not configured. Please configure either Slack API Token or Slack OAuth2 credentials.',
         };
       }
 
       // Create Slack client
-      const client = new WebClient(credentials.accessToken);
+      const client = new WebClient(accessToken);
 
       this.logger?.info('[Slack Tool] Sending message', {
         channel: args.channel,

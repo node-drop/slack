@@ -1,11 +1,19 @@
+/**
+ * Slack Custom Node Package
+ * 
+ * This package provides Slack integration for Node-Drop
+ * Includes: Slack Message node, Slack OAuth2 credential, and Slack OAuth provider
+ */
 
-// Export the node definitions
+const SlackMessageNode = require("./nodes/SlackMessage.node");
+const SlackNode = require("./nodes/slack.node");
+const SlackToolNode = require("./nodes/SlackTool.node");
+const SlackCredentials = require("./credentials/slack.credentials");
+const SlackOAuth2Credentials = require("./credentials/SlackOAuth2.credentials");
+const SlackOAuthProvider = require("./oauth/SlackOAuthProvider");
+
 module.exports = {
-  nodes: {
-    "slack": require("./nodes/slack.node.js"),
-    "slackTool": require("./nodes/SlackTool.node.js"),
-  },
-  credentials: {
-    "slack": require("./credentials/slack.credentials.js"),
-  },
+  nodes: [SlackMessageNode, SlackNode, SlackToolNode],
+  credentials: [SlackCredentials, SlackOAuth2Credentials],
+  oauthProviders: [SlackOAuthProvider],
 };
