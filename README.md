@@ -356,20 +356,20 @@ Run the test suite:
 
 ```bash
 # Test all nodes
-node test-slack-node.js
+node tests/test-slack-node.js
 
 # Test message node
-node test-slack-message.js
+node tests/test-slack-message.js
 
 # Test trigger node
-node test-slack-trigger.js
+node tests/test-slack-trigger.js
 ```
 
 With integration tests:
 ```bash
 export SLACK_TOKEN=xoxb-your-token
 export SLACK_CHANNEL=#test
-node test-slack-message.js
+node tests/test-slack-message.js
 ```
 
 ## Architecture
@@ -388,6 +388,10 @@ slack/
 ├── examples/
 │   ├── advanced-usage.js          # Message examples
 │   └── slack-trigger-workflows.js # Trigger examples
+├── tests/
+│   ├── test-slack-node.js         # Node tests
+│   ├── test-slack-message.js      # Message node tests
+│   └── test-slack-trigger.js      # Trigger node tests
 ├── package.json                    # Package manifest
 ├── index.js                        # Package exports
 └── README.md                       # This file
