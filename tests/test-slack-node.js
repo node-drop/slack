@@ -11,7 +11,7 @@
 const path = require("path");
 
 // Load the Slack node
-const slackModule = require("./index.js");
+const slackModule = require("../index.js");
 const SlackNode = slackModule.nodes[0]; // Slack Message Node
 const SlackCredentials = slackModule.credentials[0];
 

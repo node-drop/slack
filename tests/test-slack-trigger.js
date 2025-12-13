@@ -7,7 +7,7 @@
  * node test-slack-trigger.js
  */
 
-const SlackTriggerNode = require("./nodes/SlackTrigger.node.js");
+const SlackTriggerNode = require("../nodes/SlackTrigger.node.js");
 
 console.log("🚀 Testing Slack Trigger Node\n");
 

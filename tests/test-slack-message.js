@@ -9,7 +9,7 @@
  * 3. Run: node test-slack-message.js
  */
 
-const SlackMessageNode = require("./nodes/Slack.node.js");
+const SlackMessageNode = require("../nodes/Slack.node.js");
 
 console.log("🚀 Testing Slack Message Node v2.0\n");
 
